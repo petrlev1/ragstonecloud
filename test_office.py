@@ -224,6 +224,8 @@ def main():
     check("таблица: на телефоне не сжимается, на ПК вписывается в окно",
           "width:max-content" in html and "overflow-wrap:break-word" in html
           and "@media (min-width:641px)" in html and "min-width:64px" in html)
+    check("телефон: есть автоподгонка масштаба листа (style.zoom)",
+          "style.zoom" in html and "innerWidth<=640" in html)
 
     print("\n== xlsx с <extLst> в стилях (формат МойОфис) ==")
     import openpyxl as _ox

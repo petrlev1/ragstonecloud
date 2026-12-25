@@ -94,6 +94,32 @@ _BRIDGE = (
     "try{parent.postMessage({__cloudLb:e.key},\"*\");}catch(err){}}},true);})();</script>"
 )
 
+# Телефон: если таблица листа шире экрана, уменьшаем её масштаб (CSS zoom), чтобы
+# лист целиком помещался по ширине (как миниатюра Excel); читать — пинч-зумом пальцами.
+# На ПК/планшете (innerWidth > 640) ничего не делает.
+_FIT_SCRIPT = (
+    "<script>(function(){"
+    "function fit(){"
+    "var tabs=document.querySelectorAll(\".tabs\");"
+    "var small=window.innerWidth<=640;"
+    "var tables=document.querySelectorAll(\"table\");"
+    "for(var i=0;i<tables.length;i++){"
+    "var t=tables[i], sc=t.closest(\".scroll\");"
+    "t.style.zoom=\"\";"
+    "if(!small||!sc)continue;"
+    "var avail=sc.clientWidth-16;"
+    "if(avail<=0)continue;"
+    "var w=t.scrollWidth||t.getBoundingClientRect().width;"
+    "if(w>avail+1){t.style.zoom=Math.max(avail/w,0.12);}"
+    "}"
+    "}"
+    "document.addEventListener(\"change\",function(){setTimeout(fit,30);});"
+    "window.addEventListener(\"resize\",function(){setTimeout(fit,30);});"
+    "window.addEventListener(\"orientationchange\",function(){setTimeout(fit,60);});"
+    "fit();setTimeout(fit,120);"
+    "})();</script>"
+)
+
 _DOCX_CSS = """
 *{box-sizing:border-box}
 html,body{margin:0;background:#fff;color:#1f2328}
@@ -341,7 +367,7 @@ def _sheets_page(name: str, sheets: list[dict]) -> str:
         "<!DOCTYPE html><html lang=\"ru\"><head><meta charset=\"utf-8\">"
         "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"
         f"<title>{_html.escape(name)}</title><style>{css}</style></head>"
-        f"<body>{''.join(body)}{_BRIDGE}</body></html>"
+        f"<body>{''.join(body)}{_BRIDGE}{_FIT_SCRIPT}</body></html>"
     )
 
 
