@@ -94,33 +94,6 @@ _BRIDGE = (
     "try{parent.postMessage({__cloudLb:e.key},\"*\");}catch(err){}}},true);})();</script>"
 )
 
-# Телефон: если таблица листа шире экрана, уменьшаем её масштаб (CSS zoom), чтобы
-# лист целиком помещался по ширине (как миниатюра Excel); читать — пинч-зумом пальцами.
-# На ПК/планшете (innerWidth > 640) ничего не делает.
-_FIT_SCRIPT = (
-    "<script>(function(){"
-    "function fit(){"
-    "var tabs=document.querySelectorAll(\".tabs\");"
-    "var small=window.innerWidth<=640;"
-    "var tables=document.querySelectorAll(\"table\");"
-    "for(var i=0;i<tables.length;i++){"
-    "var t=tables[i], sc=t.closest(\".scroll\");"
-    "t.style.zoom=\"\";"
-    "if(!small||!sc)continue;"
-    "var avail=sc.clientWidth-16;"
-    "if(avail<=0)continue;"
-    "var w=t.scrollWidth||t.getBoundingClientRect().width;"
-    "if(w>avail+1){t.style.zoom=Math.max(avail/w,0.12);}"
-    "sc.style.overflowX=(t.getBoundingClientRect().width<=sc.clientWidth+1)?\"hidden\":\"\";"
-    "}"
-    "}"
-    "document.addEventListener(\"change\",function(){setTimeout(fit,30);});"
-    "window.addEventListener(\"resize\",function(){setTimeout(fit,30);});"
-    "window.addEventListener(\"orientationchange\",function(){setTimeout(fit,60);});"
-    "fit();setTimeout(fit,120);"
-    "})();</script>"
-)
-
 _DOCX_CSS = """
 *{box-sizing:border-box}
 html,body{margin:0;background:#fff;color:#1f2328}
@@ -192,9 +165,9 @@ body{font:13px/1.4 -apple-system,"Segoe UI",Roboto,Arial,sans-serif}
 .pane{display:none;flex:1;min-height:0;flex-direction:column;width:100%}
 .warn{padding:6px 12px;background:#fff8e1;border-bottom:1px solid #f0d58c;color:#6b5300;font-size:12px}
 .scroll{flex:1;min-height:0;overflow:auto;padding:10px 12px 30px;background:#fff}
-table{border-collapse:collapse;font-size:12.5px;width:max-content;min-width:100%}
+table{border-collapse:collapse;font-size:12.5px;width:100%}
 th,td{border:1px solid #d5dae1;padding:3px 7px;vertical-align:top;white-space:pre-wrap;
-  overflow-wrap:break-word;max-width:460px}
+  overflow-wrap:anywhere;max-width:460px;min-width:64px}
 thead th{position:sticky;top:0;background:#eef1f5;color:#57606a;font-weight:600;text-align:center;z-index:2}
 th.rn{position:sticky;left:0;background:#f2f4f7;color:#8a929c;font-weight:400;text-align:right;
   min-width:40px;z-index:1}
@@ -202,13 +175,10 @@ thead th.rn{z-index:3}
 td.n{text-align:right;white-space:nowrap}
 tr:hover td{background:#f6f9fe}
 td.empty{background:#fbfbfc}
-@media (min-width:641px){
-  /* ПК: лист вписывается в окно (столбцы сжимаются, текст переносится), но не уже 64px —
-     шире окна лист (много столбцов) по-прежнему скроллится по горизонтали */
-  table{width:100%;min-width:0}
-  th,td{min-width:64px;overflow-wrap:anywhere}
-  th.rn,td.rn{min-width:40px}
-}
+/* Предел сжатия один для телефона и ПК: столбец не уже 64px (колонка № — 40px).
+   Пока лист влезает в ширину окна — он вписывается (текст переносится); не влезает —
+   прокрутка по горизонтали. */
+th.rn,td.rn{min-width:40px}
 @media (max-width:640px){
   th,td{padding:2px 6px}
   .scroll{padding:8px 8px 24px}
@@ -368,7 +338,7 @@ def _sheets_page(name: str, sheets: list[dict]) -> str:
         "<!DOCTYPE html><html lang=\"ru\"><head><meta charset=\"utf-8\">"
         "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"
         f"<title>{_html.escape(name)}</title><style>{css}</style></head>"
-        f"<body>{''.join(body)}{_BRIDGE}{_FIT_SCRIPT}</body></html>"
+        f"<body>{''.join(body)}{_BRIDGE}</body></html>"
     )
 
 

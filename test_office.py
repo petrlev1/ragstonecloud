@@ -221,11 +221,10 @@ def main():
           and "#sh1:checked ~ .panes .p1{display:flex}" in html)
     check("формула не показана как текст", "=B2*2" not in html)
     check("заголовки столбцов A/B/C/D", all(f"<th>{c}</th>" in html for c in "ABCD"))
-    check("таблица: на телефоне не сжимается, на ПК вписывается в окно",
-          "width:max-content" in html and "overflow-wrap:break-word" in html
-          and "@media (min-width:641px)" in html and "min-width:64px" in html)
-    check("телефон: есть автоподгонка масштаба листа (style.zoom)",
-          "style.zoom" in html and "innerWidth<=640" in html)
+    check("таблица: один предел сжатия 64px на всех экранах (ПК и телефон)",
+          "width:100%" in html and "overflow-wrap:anywhere" in html
+          and "min-width:64px" in html and "width:max-content" not in html
+          and "style.zoom" not in html)
 
     print("\n== xlsx с <extLst> в стилях (формат МойОфис) ==")
     import openpyxl as _ox
