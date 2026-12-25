@@ -111,6 +111,7 @@ _FIT_SCRIPT = (
     "if(avail<=0)continue;"
     "var w=t.scrollWidth||t.getBoundingClientRect().width;"
     "if(w>avail+1){t.style.zoom=Math.max(avail/w,0.12);}"
+    "sc.style.overflowX=(t.getBoundingClientRect().width<=sc.clientWidth+1)?\"hidden\":\"\";"
     "}"
     "}"
     "document.addEventListener(\"change\",function(){setTimeout(fit,30);});"
