@@ -175,6 +175,13 @@ thead th.rn{z-index:3}
 td.n{text-align:right;white-space:nowrap}
 tr:hover td{background:#f6f9fe}
 td.empty{background:#fbfbfc}
+@media (min-width:641px){
+  /* ПК: лист вписывается в окно (столбцы сжимаются, текст переносится), но не уже 64px —
+     шире окна лист (много столбцов) по-прежнему скроллится по горизонтали */
+  table{width:100%;min-width:0}
+  th,td{min-width:64px;overflow-wrap:anywhere}
+  th.rn,td.rn{min-width:40px}
+}
 @media (max-width:640px){
   th,td{padding:2px 6px}
   .scroll{padding:8px 8px 24px}

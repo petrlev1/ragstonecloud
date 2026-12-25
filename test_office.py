@@ -221,9 +221,9 @@ def main():
           and "#sh1:checked ~ .panes .p1{display:flex}" in html)
     check("формула не показана как текст", "=B2*2" not in html)
     check("заголовки столбцов A/B/C/D", all(f"<th>{c}</th>" in html for c in "ABCD"))
-    check("таблица не сжимается в ширину экрана (max-content + break-word)",
+    check("таблица: на телефоне не сжимается, на ПК вписывается в окно",
           "width:max-content" in html and "overflow-wrap:break-word" in html
-          and "overflow-wrap:anywhere" not in html)
+          and "@media (min-width:641px)" in html and "min-width:64px" in html)
 
     print("\n== xlsx с <extLst> в стилях (формат МойОфис) ==")
     import openpyxl as _ox
