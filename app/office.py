@@ -104,7 +104,7 @@ body{font:15px/1.55 -apple-system,"Segoe UI",Roboto,Arial,sans-serif}
 .doc h4{font-size:1.08em}.doc h5,.doc h6{font-size:1em}
 .doc h1:first-child,.doc h2:first-child,.doc p:first-child{margin-top:0}
 .doc p{margin:.55em 0}
-.doc a{color:#1f6feb}
+.doc a{color:#1f6feb;overflow-wrap:break-word}
 .doc table{border-collapse:collapse;margin:.8em 0;max-width:100%}
 .doc td,.doc th{border:1px solid #b8bfc8;padding:4px 8px;vertical-align:top}
 .doc td p,.doc th p{margin:.2em 0}
@@ -116,6 +116,11 @@ body{font:15px/1.55 -apple-system,"Segoe UI",Roboto,Arial,sans-serif}
 .doc code{background:#f6f8fa;padding:1px 4px;border-radius:4px;font:.92em ui-monospace,Consolas,monospace}
 .doc hr{border:none;border-top:1px solid #d0d7de;margin:1.2em 0}
 .doc sup{font-size:.75em}
+.doc p,.doc li,.doc td,.doc th{overflow-wrap:break-word}
+@media (max-width:640px){
+  .doc{padding:16px 14px 44px}
+  .doc h1{font-size:1.5em}.doc h2{font-size:1.28em}.doc h3{font-size:1.15em}
+}
 """
 
 
@@ -160,9 +165,9 @@ body{font:13px/1.4 -apple-system,"Segoe UI",Roboto,Arial,sans-serif}
 .pane{display:none;flex:1;min-height:0;flex-direction:column;width:100%}
 .warn{padding:6px 12px;background:#fff8e1;border-bottom:1px solid #f0d58c;color:#6b5300;font-size:12px}
 .scroll{flex:1;min-height:0;overflow:auto;padding:10px 12px 30px;background:#fff}
-table{border-collapse:collapse;font-size:12.5px}
+table{border-collapse:collapse;font-size:12.5px;width:max-content;min-width:100%}
 th,td{border:1px solid #d5dae1;padding:3px 7px;vertical-align:top;white-space:pre-wrap;
-  overflow-wrap:anywhere;max-width:460px}
+  overflow-wrap:break-word;max-width:460px}
 thead th{position:sticky;top:0;background:#eef1f5;color:#57606a;font-weight:600;text-align:center;z-index:2}
 th.rn{position:sticky;left:0;background:#f2f4f7;color:#8a929c;font-weight:400;text-align:right;
   min-width:40px;z-index:1}
@@ -170,6 +175,11 @@ thead th.rn{z-index:3}
 td.n{text-align:right;white-space:nowrap}
 tr:hover td{background:#f6f9fe}
 td.empty{background:#fbfbfc}
+@media (max-width:640px){
+  th,td{padding:2px 6px}
+  .scroll{padding:8px 8px 24px}
+  .tabbar label{padding:5px 10px;font-size:12px}
+}
 """
 
 
