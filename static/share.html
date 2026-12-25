@@ -161,10 +161,11 @@ let ITEMS = [];
 
 function thumbUrl(rel){ return "/api/s/" + TOKEN + "/thumb?p=" + encodeURIComponent(rel) + "&w=240"; }
 function textUrl(rel){ return "/api/s/" + TOKEN + "/text?p=" + encodeURIComponent(rel); }
+function docUrl(rel){ return "/api/s/" + TOKEN + "/doc?p=" + encodeURIComponent(rel); }
 function filesHere(){ return ITEMS.filter(x => x.type !== "dir"); }
 function viewOpts(extra){
   return Object.assign({
-    fileUrl: apiUrl, dlUrl: dlUrl, thumbUrl: thumbUrl, textUrl: textUrl,
+    fileUrl: apiUrl, dlUrl: dlUrl, thumbUrl: thumbUrl, textUrl: textUrl, docUrl: docUrl,
     iconOf: iconOf, fmtSize: fmtSize, fmtDate: fmtDate,
     onOpen: it => { if (it.type === "dir") location.href = openUrl(it.rel); else openViewer(it); }
   }, extra || {});

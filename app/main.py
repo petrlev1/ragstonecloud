@@ -16,7 +16,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from starlette.background import BackgroundTask
 
-from app import (auth, config as cfg_mod, deleter, disks, indexer, preview,
+from app import (auth, config as cfg_mod, deleter, disks, indexer, office, preview,
                  ragusers, shares, smart, storage)
 
 cfg = cfg_mod.load()
@@ -32,6 +32,7 @@ SESSION_DAYS = int(cfg.get("session_days", 30))
 HIDE_DOT = bool(cfg.get("hide_dot", True))
 INDEX = os.path.join(cfg_mod.BASE, "static", "index.html")
 SHARE_INDEX = os.path.join(cfg_mod.BASE, "static", "share.html")
+DOCVIEW_PAGE = os.path.join(cfg_mod.BASE, "static", "docview.html")
 LOGIN_COOKIE = "cl_session"
 # лог неудачных входов для fail2ban (реальный IP клиента)
 AUTH_LOG = os.path.join(cfg_mod.BASE, "auth_failures.log")
@@ -298,6 +299,21 @@ def api_text(path: str, _=Depends(require_auth)):
         raise HTTPException(413, str(exc))
     except OSError:
         raise HTTPException(400, "Не удалось прочитать файл")
+
+
+@app.get("/api/doc")
+def api_doc(path: str, _=Depends(require_auth)):
+    """HTML-предпросмотр офисных документов (.docx, .xlsx/.xlsm, .xls) — окно просмотра.
+
+    Рендер серверный (app.office): docx -> mammoth, xlsx -> openpyxl, xls -> xlrd.
+    """
+    p = storage.safe(path)
+    if not os.path.isfile(p):
+        raise HTTPException(404, "Файл не найден")
+    try:
+        return office.render(p)
+    except office.OfficeError as exc:
+        raise HTTPException(exc.status, str(exc))
 
 
 @app.post("/api/save_text")
@@ -733,6 +749,9 @@ def _guest(token: str, p: str):
 def s_share_page(token: str):
     """Ссылка: файл открывается сразу (inline), папка — страница просмотра."""
     share, _, _ = _guest(token, "")
+    if os.path.isfile(share) and office.is_office(os.path.basename(share)):
+        # одиночный документ Word/Excel: вместо «скачать» — страница просмотра
+        return FileResponse(DOCVIEW_PAGE, media_type="text/html")
     if os.path.isfile(share):
         media = mimetypes.guess_type(share)[0] or "application/octet-stream"
         return FileResponse(share, media_type=media,
@@ -803,6 +822,18 @@ def s_share_text(token: str, p: str = ""):
         raise HTTPException(413, str(exc))
     except OSError:
         raise HTTPException(400, "Не удалось прочитать файл")
+
+
+@app.get("/api/s/{token}/doc")
+def s_share_doc(token: str, p: str = ""):
+    """HTML-предпросмотр офисного документа внутри шары (окно просмотра у гостя)."""
+    _, target, _ = _guest(token, p)
+    if not os.path.isfile(target):
+        raise HTTPException(404, "Файл не найден")
+    try:
+        return office.render(target)
+    except office.OfficeError as exc:
+        raise HTTPException(exc.status, str(exc))
 
 
 @app.get("/api/s/{token}/download")

@@ -4,12 +4,15 @@
    Gal.open(files, index, opt)            — открыть окно просмотра (files — только файлы,
                                             index — позиция выбранного; стрелки ←/→ листают)
    Gal.close()                            — закрыть окно
-   Gal.kind(name) -> "image"|"video"|"audio"|"pdf"|"text"|null
+   Gal.kind(name) -> "image"|"video"|"audio"|"pdf"|"text"|"doc"|"sheet"|null
    Gal.isOpen() -> bool
 
-   opt: { fileUrl(rel), dlUrl(rel), textUrl(rel), thumbUrl(rel)|null,
+   opt: { fileUrl(rel), dlUrl(rel), textUrl(rel), docUrl(rel)|null, thumbUrl(rel)|null,
           iconOf(name, isDir), fmtSize(n), fmtDate(ts), onOpen(item), onShare(item),
           saveText(rel, text) -> Promise<{ok, d}>, onSaved(item) }
+
+   Офисные документы (.docx / .xlsx / .xlsm / .xls): docUrl(rel) -> {html} — серверный
+   HTML-рендер (app/office.py), показывается в <iframe sandbox> (скрипты изолированы).
 
    Правка .txt: если передан saveText, рядом со «Скачать» появляется «✎ Изменить».
    Гостевая страница (share.html) saveText не передаёт — там кнопки нет и серверной
@@ -24,6 +27,8 @@ window.Gal = (function(){
     video: ["mp4","m4v","webm","mov","mkv","avi","ogv"],
     audio: ["mp3","wav","oga","ogg","flac","m4a","aac","opus"],
     pdf:   ["pdf"],
+    doc:   ["docx"],                       /* Word: серверный рендер в HTML (mammoth) */
+    sheet: ["xlsx","xlsm","xls"],          /* Excel: серверный рендер в HTML-таблицу */
     text:  ["txt","text","md","markdown","log","json","jsonl","js","mjs","cjs","ts","tsx","jsx","css","scss",
             "html","htm","xml","yml","yaml","toml","ini","cfg","conf","env","properties","py","rb","php","c",
             "h","cpp","hpp","cc","cs","java","kt","go","rs","sh","bash","zsh","bat","cmd","ps1","sql","csv",
@@ -356,6 +361,7 @@ window.Gal = (function(){
     LB.textInfo = null;
 
     stopMedia(r.stage);
+    r.frame = null;                      // старый iframe документа сейчас уберём
     for (const n of Array.prototype.slice.call(r.stage.children))
       if (n !== r.prev && n !== r.next) r.stage.removeChild(n);
 
@@ -413,6 +419,35 @@ window.Gal = (function(){
       f.title = it.name;
       r.stage.insertBefore(f, r.prev);
 
+    } else if ((k === "doc" || k === "sheet") && opt.docUrl){
+      /* Word/Excel: сервер отдаёт готовый HTML, показываем в песочнице (без скриптов) */
+      const box = el("div", "lbdocbox");
+      box.appendChild(el("div", "lbdocmsg", "Загружаю…"));
+      r.stage.insertBefore(box, r.prev);
+      const mine = i;
+      fetch(opt.docUrl(it.rel)).then(resp =>
+        resp.json().then(d => ({ ok: resp.ok, d })).catch(() => ({ ok: false, d: null }))
+      ).then(res => {
+        if (!LB || LB.i !== mine) return;
+        box.textContent = "";
+        if (!res.ok || !res.d || !res.d.html){
+          box.appendChild(noPreview(it, (res.d && res.d.error) || "Не удалось открыть документ", opt));
+          return;
+        }
+        const f = el("iframe", "lbpdf lbdocframe");
+        /* allow-scripts без allow-same-origin: документ в «песочнице» (у своего origin,
+           без доступа к странице), скрипт внутри — только мостик клавиш (см. office._BRIDGE) */
+        f.setAttribute("sandbox", "allow-scripts");
+        f.title = it.name;
+        f.srcdoc = res.d.html;
+        r.frame = f;
+        box.appendChild(f);
+      }).catch(() => {
+        if (!LB || LB.i !== mine) return;
+        box.textContent = "";
+        box.appendChild(noPreview(it, "Не удалось открыть документ", opt));
+      });
+
     } else if (k === "text"){
       const pre = el("pre", "lbpre", "Загружаю…");
       r.stage.insertBefore(pre, r.prev);
@@ -447,6 +482,22 @@ window.Gal = (function(){
     box.appendChild(a);
     return box;
   }
+
+  /* клавиши, пришедшие из iframe документа (postMessage из office._BRIDGE) */
+  function hostKey(k){
+    if (!LB) return;
+    if (document.querySelector("dialog[open]")) return;
+    if (k === "ArrowLeft"){ show(LB.i - 1); }
+    else if (k === "ArrowRight"){ show(LB.i + 1); }
+    else if (k === "Escape"){ close(); }
+  }
+  window.addEventListener("message", e => {
+    const d = e.data;
+    if (!LB || !d || !d.__cloudLb) return;
+    const f = LB.refs.frame;
+    if (f && f.contentWindow && e.source && e.source !== f.contentWindow) return;
+    hostKey(d.__cloudLb);
+  });
 
   function onKey(e){
     if (!LB) return;

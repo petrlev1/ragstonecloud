@@ -782,6 +782,7 @@ function fileUrl(rel){ return "/api/file?path=" + encodeURIComponent(rel); }
 function dlUrl(rel){ return "/api/download?path=" + encodeURIComponent(rel); }
 function thumbUrl(rel){ return "/api/thumb?path=" + encodeURIComponent(rel) + "&w=240"; }
 function textUrlFn(rel){ return "/api/text?path=" + encodeURIComponent(rel); }
+function docUrlFn(rel){ return "/api/doc?path=" + encodeURIComponent(rel); }
 /* сохранение правки txt (только под сессией; у гостевой ссылки такой ручки нет) */
 function saveTextFn(rel, text){
   return fetch("/api/save_text", {
@@ -794,7 +795,7 @@ function saveTextFn(rel, text){
 function filesHere(){ return sortItems(S.items || []).filter(x => x.type !== "dir"); }
 function viewOpts(extra){
   return Object.assign({
-    fileUrl: fileUrl, dlUrl: dlUrl, thumbUrl: thumbUrl, textUrl: textUrlFn,
+    fileUrl: fileUrl, dlUrl: dlUrl, thumbUrl: thumbUrl, textUrl: textUrlFn, docUrl: docUrlFn,
     saveText: saveTextFn, onSaved: () => applyView(),
     iconOf: iconOf, fmtSize: fmtSize, fmtDate: fmtDate,
     /* в результатах поиска карточка галереи показывает путь до папки (кликабельный) */
