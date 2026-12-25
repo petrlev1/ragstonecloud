@@ -112,6 +112,21 @@ def make_fixtures(data_root):
     ws2["C3"] = 42
     wb.save(os.path.join(folder, "прайс.xlsx"))
 
+    # «МойОфис»-книга: в patternFill вставлен <extLst> (smNativeData) — openpyxl 3.1
+    # на таком styles.xml падает, облако должно перечитать книгу без <extLst>
+    import zipfile
+    src = os.path.join(folder, "прайс.xlsx")
+    dst = os.path.join(folder, "мойофис.xlsx")
+    with zipfile.ZipFile(src) as zin, zipfile.ZipFile(dst, "w", zipfile.ZIP_DEFLATED) as zout:
+        for info in zin.infolist():
+            data = zin.read(info.filename)
+            if info.filename == "xl/styles.xml":
+                data = data.replace(
+                    b'<patternFill patternType="gray125"/>',
+                    b'<patternFill patternType="gray125"><extLst><ext uri="smNativeData"/>'
+                    b'</extLst></patternFill>')
+            zout.writestr(info, data)
+
     wb = openpyxl.Workbook()
     ws = wb.active
     for i in range(1, 1201):
@@ -206,6 +221,20 @@ def main():
           and "#sh1:checked ~ .panes .p1{display:flex}" in html)
     check("формула не показана как текст", "=B2*2" not in html)
     check("заголовки столбцов A/B/C/D", all(f"<th>{c}</th>" in html for c in "ABCD"))
+
+    print("\n== xlsx с <extLst> в стилях (формат МойОфис) ==")
+    import openpyxl as _ox
+    broke = False
+    try:
+        _ox.load_workbook(os.path.join(folder_abs, "мойофис.xlsx"), read_only=True, data_only=True)
+    except Exception:
+        broke = True
+    check("фикстура действительно ломает «чистый» openpyxl", broke)
+    st, b, _ = req(owner, "/api/doc?path=" + urllib.parse.quote(FOLDER + "/мойофис.xlsx"))
+    d = json.loads(b) if st == 200 else {}
+    html = d.get("html", "")
+    check("мойофис.xlsx -> 200, kind=sheet", st == 200 and d.get("kind") == "sheet", f"{st} {str(d)[:120]}")
+    check("значения и объединения на месте", "Насос НС-25" in html and "1234.5" in html and 'rowspan="2"' in html)
 
     print("\n== xlsx: обрезка большого листа ==")
     st, b, _ = req(owner, "/api/doc?path=" + urllib.parse.quote(many_rel))

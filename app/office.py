@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import datetime as _dt
 import html as _html
+import io
 import os
 import re
 import xml.etree.ElementTree as ET
@@ -422,6 +423,33 @@ def _read_sheet_rows_xlsx(ws) -> tuple[list[list[tuple[str, bool]]], list[str]]:
     return rows, warns
 
 
+# <extLst> — необязательные расширения (МойОфис кладёт туда свои smNativeData внутрь
+# font/patternFill/border). openpyxl 3.1 на них падает («PatternFill.__init__() got an
+# unexpected keyword argument 'extLst'»), поэтому при ошибке чтения пересобираем книгу
+# без <extLst> (значения и форматы чисел от этого не страдают).
+_EXTL = re.compile(rb"<extLst\b[^>]*?>.*?</extLst>|<extLst\b[^>]*/>", re.S)
+
+
+def _strip_extl(abs_path: str) -> bytes | None:
+    """Копия xlsx в памяти с вырезанными <extLst> (None — если не получилось/нечего резать)."""
+    try:
+        out = io.BytesIO()
+        changed = False
+        with zipfile.ZipFile(abs_path) as zin, \
+                zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as zout:
+            for info in zin.infolist():
+                data = zin.read(info.filename)
+                if info.filename.endswith((".xml", ".rels")):
+                    cleaned = _EXTL.sub(b"", data)
+                    if cleaned != data:
+                        changed = True
+                        data = cleaned
+                zout.writestr(info, data)
+        return out.getvalue() if changed else None
+    except Exception:
+        return None
+
+
 def _render_xlsx(abs_path: str, name: str) -> str:
     try:
         import openpyxl
@@ -430,7 +458,13 @@ def _render_xlsx(abs_path: str, name: str) -> str:
     try:
         wb = openpyxl.load_workbook(abs_path, read_only=True, data_only=True)
     except Exception as exc:
-        raise BadFile("Не удалось открыть книгу Excel: " + _short(exc)) from exc
+        raw = _strip_extl(abs_path)
+        if raw is None:
+            raise BadFile("Не удалось открыть книгу Excel: " + _short(exc)) from exc
+        try:
+            wb = openpyxl.load_workbook(io.BytesIO(raw), read_only=True, data_only=True)
+        except Exception as exc2:
+            raise BadFile("Не удалось открыть книгу Excel: " + _short(exc2)) from exc2
     sheets: list[dict] = []
     try:
         all_merges = _xlsx_merges(abs_path)
